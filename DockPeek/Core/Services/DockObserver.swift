@@ -16,19 +16,31 @@ final class DockObserver {
     private var observer: AXObserver?
     private var list: AXUIElement?
     private var appsObservation: NSKeyValueObservation?
-    /// The Dock process the observer belongs to, or is being attached to.
+    private var watchdog: Timer?
+    /// The Dock process the observer is attached to.
     private var dockPID: pid_t?
     private var reattachTask: Task<Void, Never>?
 
     private nonisolated static let dockBundleID = "com.apple.dock"
 
+    /// Retries come quickly at first (a fresh Dock needs a moment), then slower, but never stop.
+    static let fastAttempts = 20
+    static let fastRetryInterval: Duration = .milliseconds(500)
+    static let slowRetryInterval: Duration = .seconds(5)
+    /// How often the watchdog checks that the observer is still attached to a live Dock.
+    static let watchdogInterval: TimeInterval = 5
+
     func start() {
         reattach()
         // The Dock restarts after some settings changes (and when it crashes). Its old
         // Accessibility elements die with it, so attach to the new process. NSWorkspace posts
-        // no launch or terminate notifications for the Dock, but its running-app list changes.
+        // no launch or terminate notifications for the Dock; the running-app list changes,
+        // and a watchdog catches anything else.
         appsObservation = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
             Task { @MainActor [weak self] in self?.checkDockProcess() }
+        }
+        watchdog = Timer.scheduledTimer(withTimeInterval: Self.watchdogInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkDockProcess() }
         }
     }
 
@@ -38,45 +50,45 @@ final class DockObserver {
         detach()
         appsObservation?.invalidate()
         appsObservation = nil
+        watchdog?.invalidate()
+        watchdog = nil
     }
 
-    /// Attaches to the Dock, retrying for a while: a freshly launched Dock needs a moment
-    /// before its icon list shows up in Accessibility.
+    /// Attaches to the Dock, retrying until it works.
     func reattach() {
         reattachTask?.cancel()
-        dockPID = Self.dockProcess()?.processIdentifier
         reattachTask = Task { [weak self] in
-            for attempt in 1...Self.attachAttempts {
-                guard let self, !Task.isCancelled else { return }
+            var attempt = 0
+            while !Task.isCancelled {
+                attempt += 1
+                guard let self else { return }
                 if self.attach() {
                     if attempt > 1 { log.info("Attached to Dock after \(attempt) attempts") }
+                    self.reattachTask = nil
                     return
                 }
-                try? await Task.sleep(for: Self.attachRetryInterval)
+                try? await Task.sleep(for: attempt < Self.fastAttempts ? Self.fastRetryInterval : Self.slowRetryInterval)
             }
-            log.error("Giving up attaching to the Dock")
-            // Try again on the next change to the running apps.
-            self?.dockPID = nil
         }
     }
 
-    static let attachAttempts = 20
-    static let attachRetryInterval: Duration = .milliseconds(500)
-
-    /// Reattaches when the Dock process is gone or a new one has started.
+    /// Reattaches when the Dock process the observer belongs to is gone, or the Dock has
+    /// rebuilt its icon list (which it can do without restarting, e.g. on display changes).
+    ///
+    /// Checks the process itself: the running-app list sometimes briefly lacks the Dock while
+    /// it updates, which must not count as a restart.
     private func checkDockProcess() {
-        let pid = Self.dockProcess()?.processIdentifier
-        guard pid != dockPID else { return }
-        onHover?(nil)
-        if pid == nil {
-            log.info("Dock terminated")
-            reattachTask?.cancel()
-            detach()
-            dockPID = nil
-        } else {
-            log.info("Dock (re)started, attaching to the new process")
-            reattach()
+        if let dockPID, kill(dockPID, 0) == 0, let list,
+           AX.attribute(list, kAXRoleAttribute, as: String.self) == kAXListRole {
+            return
         }
+        guard reattachTask == nil else { return } // already attaching
+        if let dockPID {
+            log.info("Lost the Dock (process \(dockPID)), attaching again")
+            detach()
+            onHover?(nil)
+        }
+        reattach()
     }
 
     private static func dockProcess() -> NSRunningApplication? {
@@ -124,6 +136,7 @@ final class DockObserver {
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
         self.observer = observer
         self.list = list
+        dockPID = dock.processIdentifier
         return true
     }
 
@@ -134,6 +147,7 @@ final class DockObserver {
         }
         observer = nil
         list = nil
+        dockPID = nil
     }
 
     private func selectionChanged() {
