@@ -41,8 +41,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.iamginsley.dockpeek
-        MARKETING_VERSION: "0.2.0"
-        CURRENT_PROJECT_VERSION: "2"
+        MARKETING_VERSION: "0.2.1"
+        CURRENT_PROJECT_VERSION: "3"
         # Reading other apps' windows through Accessibility does not work in the App Sandbox,
         # so DockPeek ships outside the Mac App Store (Developer ID, notarized).
         ENABLE_APP_SANDBOX: NO
