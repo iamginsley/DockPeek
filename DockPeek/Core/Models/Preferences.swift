@@ -26,6 +26,26 @@ enum ThumbnailSize: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The material of the preview panel.
+enum PreviewStyle: String, CaseIterable, Identifiable, Sendable {
+    /// Liquid Glass that bends and tints the desktop behind it.
+    case glass
+    /// A calm, blurred material with more contrast.
+    case frosted
+    /// Clear Liquid Glass: the most see-through.
+    case clear
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .glass: "Liquid Glass"
+        case .frosted: "Milchglas"
+        case .clear: "Klar"
+        }
+    }
+}
+
 /// All user settings, stored in UserDefaults. Every feature has its own switch.
 @MainActor
 @Observable
@@ -35,6 +55,7 @@ final class Preferences {
     /// Seconds the pointer rests on an icon before the first preview appears.
     var previewDelay: Double { didSet { save(previewDelay, Key.delay) } }
     var thumbnailSize: ThumbnailSize { didSet { save(thumbnailSize.rawValue, Key.size) } }
+    var previewStyle: PreviewStyle { didSet { save(previewStyle.rawValue, Key.style) } }
     /// Hovering a thumbnail shows only that window and frosts everything else.
     var isPeekEnabled: Bool { didSet { save(isPeekEnabled, Key.peek) } }
     /// Captures the front app's windows now and then, so minimized windows keep their content.
@@ -52,6 +73,7 @@ final class Preferences {
         static let preview = "previewEnabled"
         static let delay = "previewDelay"
         static let size = "thumbnailSize"
+        static let style = "previewStyle"
         static let peek = "peekEnabled"
         static let backgroundCapture = "backgroundCaptureEnabled"
         static let clickToMinimize = "clickToMinimizeEnabled"
@@ -63,6 +85,7 @@ final class Preferences {
         isPreviewEnabled = defaults.object(forKey: Key.preview) as? Bool ?? true
         previewDelay = (defaults.object(forKey: Key.delay) as? Double ?? 0.2).clamped(to: Self.delayRange)
         thumbnailSize = defaults.string(forKey: Key.size).flatMap(ThumbnailSize.init) ?? .medium
+        previewStyle = defaults.string(forKey: Key.style).flatMap(PreviewStyle.init) ?? .glass
         isPeekEnabled = defaults.object(forKey: Key.peek) as? Bool ?? true
         isBackgroundCaptureEnabled = defaults.object(forKey: Key.backgroundCapture) as? Bool ?? true
         isClickToMinimizeEnabled = defaults.object(forKey: Key.clickToMinimize) as? Bool ?? true

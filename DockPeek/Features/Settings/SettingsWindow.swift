@@ -111,6 +111,13 @@ private struct PreviewSettings: View {
                 }
                 .pickerStyle(.segmented)
 
+                Picker("Material", selection: $viewModel.preferences.previewStyle) {
+                    ForEach(PreviewStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
+                }
+                .pickerStyle(.segmented)
+
                 LabeledContent("Verzögerung") {
                     HStack {
                         Slider(value: $viewModel.preferences.previewDelay, in: Preferences.delayRange, step: 0.05) {

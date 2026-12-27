@@ -10,6 +10,7 @@ struct PreviewContent {
     var box: CGSize
     /// The app's front window while the app is active; it gets a quiet accent ring.
     var activeWindowID: CGWindowID?
+    var style: PreviewStyle = .glass
 
     @MainActor static let empty = PreviewContent(appName: "", appIcon: nil, rows: [], thumbnails: [:], box: ThumbnailSize.medium.box)
 
@@ -106,10 +107,33 @@ struct PreviewView: View {
             }
         }
         .padding(Self.padding)
-        .glassEffect(.regular, in: .rect(cornerRadius: Self.panelCornerRadius))
+        .modifier(PanelMaterial(style: content.style, cornerRadius: Self.panelCornerRadius))
         .onHover { isPanelHovered = $0 }
         .animation(.easeOut(duration: 0.15), value: isPanelHovered)
         .fixedSize()
+    }
+}
+
+// MARK: - Material
+
+/// The panel's background in the style chosen in the settings.
+private struct PanelMaterial: ViewModifier {
+    let style: PreviewStyle
+    let cornerRadius: CGFloat
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        switch style {
+        case .glass:
+            content.glassEffect(.regular, in: shape)
+        case .clear:
+            content.glassEffect(.clear, in: shape)
+        case .frosted:
+            content
+                .background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.12)))
+        }
     }
 }
 

@@ -107,7 +107,8 @@ final class PreviewViewModel {
             }),
             box: box,
             // Accessibility lists windows front to back.
-            activeWindowID: item.app.isActive ? windows.first { !$0.isMinimized }?.id : nil
+            activeWindowID: item.app.isActive ? windows.first { !$0.isMinimized }?.id : nil,
+            style: preferences.previewStyle
         )
         panel.show(view, near: item.frame)
         startTracking()
@@ -317,7 +318,8 @@ final class PreviewViewModel {
             rows: PreviewView.rows(for: windows, in: box, maxWidth: screen.frame.width - PreviewLayout.margin * 2),
             thumbnails: DemoData.thumbnails(for: windows) { PreviewView.thumbnailSize(for: $0, in: box) },
             box: box,
-            activeWindowID: windows.first?.id
+            activeWindowID: windows.first?.id,
+            style: preferences.previewStyle
         )
         let icon = CGRect(x: screen.frame.midX - 32, y: screen.frame.minY + 4, width: 64, height: 64)
         panel.show(view, near: icon)
