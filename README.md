@@ -36,7 +36,7 @@ DockPeek/
 DockPeekTests/         layout tests
 docs/                  privacy policy, logo
 site/                  website (GitHub Pages): landing page with an interactive Dock demo, download, privacy, imprint
-scripts/               publish-site.sh
+scripts/               publish-site.sh, make-dmg.sh
 ```
 
 ## Icon
@@ -55,5 +55,7 @@ open DockPeek.xcodeproj
 ```
 
 Tests: `xcodebuild -project DockPeek.xcodeproj -scheme DockPeek test`
+
+Release DMG: `scripts/make-dmg.sh` archives a Release build, exports it signed with Developer ID, packs `build/DockPeek.dmg` (with an Applications link), signs, notarizes and staples it. It needs a „Developer ID Application“ certificate of team 2567P974L9 and once `xcrun notarytool store-credentials DockPeek --apple-id <Apple-ID> --team-id 2567P974L9`. `--skip-notarize` builds without notarization (for a local test only). Attach the DMG to a GitHub release named `DockPeek.dmg`, and the download page picks it up.
 
 Debug launch flags: `-DockPeekDemo` shows sample previews above the bottom center of the main screen; `-DockPeekSettings <general|preview|clicks>` opens the settings on that page; `-DockPeekDump <bundle id>` logs the windows DockPeek sees for that app.
