@@ -24,6 +24,12 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>DockPeekTeamID</key>
+	<string>$(DEVELOPMENT_TEAM)</string>
+	<key>DockPeekUpdateAsset</key>
+	<string>DockPeek.dmg</string>
+	<key>DockPeekUpdateRepository</key>
+	<string>iamginsley/DockPeek</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSUIElement</key>

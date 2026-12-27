@@ -64,6 +64,8 @@ final class Preferences {
     var isClickToMinimizeEnabled: Bool { didSet { save(isClickToMinimizeEnabled, Key.clickToMinimize) } }
     /// Middle-clicking a thumbnail closes that window.
     var isMiddleClickCloseEnabled: Bool { didSet { save(isMiddleClickCloseEnabled, Key.middleClick) } }
+    /// Looks for new versions on GitHub and installs them without asking.
+    var isAutoUpdateEnabled: Bool { didSet { save(isAutoUpdateEnabled, Key.autoUpdate) } }
 
     static let delayRange: ClosedRange<Double> = 0...1
 
@@ -78,6 +80,7 @@ final class Preferences {
         static let backgroundCapture = "backgroundCaptureEnabled"
         static let clickToMinimize = "clickToMinimizeEnabled"
         static let middleClick = "middleClickCloseEnabled"
+        static let autoUpdate = "autoUpdateEnabled"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -90,6 +93,7 @@ final class Preferences {
         isBackgroundCaptureEnabled = defaults.object(forKey: Key.backgroundCapture) as? Bool ?? true
         isClickToMinimizeEnabled = defaults.object(forKey: Key.clickToMinimize) as? Bool ?? true
         isMiddleClickCloseEnabled = defaults.object(forKey: Key.middleClick) as? Bool ?? true
+        isAutoUpdateEnabled = defaults.object(forKey: Key.autoUpdate) as? Bool ?? true
     }
 
     private func save(_ value: Any, _ key: String) {

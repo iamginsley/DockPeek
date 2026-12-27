@@ -34,11 +34,15 @@ targets:
         LSApplicationCategoryType: public.app-category.utilities
         LSUIElement: true
         NSHumanReadableCopyright: "© 2026 Dominik Gintsberger"
+        # Updates: GitHub releases of this repository, with this DMG, signed by this team.
+        DockPeekUpdateRepository: iamginsley/DockPeek
+        DockPeekUpdateAsset: DockPeek.dmg
+        DockPeekTeamID: "$(DEVELOPMENT_TEAM)"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.iamginsley.dockpeek
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         # Reading other apps' windows through Accessibility does not work in the App Sandbox,
         # so DockPeek ships outside the Mac App Store (Developer ID, notarized).
         ENABLE_APP_SANDBOX: NO
