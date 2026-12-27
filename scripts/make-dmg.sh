@@ -3,7 +3,7 @@
 # archive (Release) → export signed with Developer ID → DMG with an Applications link
 # → sign the DMG → notarize and staple.
 #
-# Needs on this Mac: Xcode, XcodeGen, a "Developer ID Application" certificate of team
+# Needs on this Mac: Xcode 26+, XcodeGen 2.45.1+, a "Developer ID Application" certificate of team
 # 2567P974L9 in the keychain, and once a notarytool profile:
 #   xcrun notarytool store-credentials DockPeek --apple-id <Apple-ID> --team-id 2567P974L9
 # (asks for an app-specific password from account.apple.com).
@@ -27,7 +27,15 @@ DMG="$BUILD_DIR/DockPeek.dmg"
 step() { print -P "%B▸ $1%b" }
 fail() { print -u2 "✗ $1"; exit 1 }
 
+autoload -Uz is-at-least
+
+XCODE_VERSION=$(xcodebuild -version 2>/dev/null | awk '/^Xcode/ {print $2}')
+[[ -n "$XCODE_VERSION" ]] || fail "Xcode fehlt (oder xcode-select zeigt nicht auf Xcode.app)"
+is-at-least 26 "$XCODE_VERSION" || fail "Xcode $XCODE_VERSION ist zu alt: macOS 26 als Deployment Target und AppIcon.icon brauchen Xcode 26"
+
 command -v xcodegen >/dev/null || fail "XcodeGen fehlt: brew install xcodegen"
+XCODEGEN_VERSION=$(xcodegen --version | awk '{print $NF}')
+is-at-least 2.45.1 "$XCODEGEN_VERSION" || fail "XcodeGen $XCODEGEN_VERSION ist zu alt: AppIcon.icon braucht 2.45.1 oder neuer (brew upgrade xcodegen)"
 
 IDENTITY=$(security find-identity -v -p codesigning \
   | grep "Developer ID Application" | grep "($TEAM_ID)" | head -1 | awk '{print $2}')
@@ -83,7 +91,16 @@ codesign --sign "$IDENTITY" --timestamp "$DMG"
 
 if (( NOTARIZE )); then
   step "Notarisieren (Profil „$NOTARY_PROFILE“, dauert meist 1–5 Minuten)"
-  xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+  SUBMIT_JSON=$(xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json) || true
+  SUBMIT_ID=$(plutil -extract id raw -o - - <<< "$SUBMIT_JSON" 2>/dev/null || true)
+  NOTARY_STATUS=$(plutil -extract status raw -o - - <<< "$SUBMIT_JSON" 2>/dev/null || true)
+  if [[ "$NOTARY_STATUS" != "Accepted" ]]; then
+    print -u2 -- "$SUBMIT_JSON"
+    if [[ -n "$SUBMIT_ID" ]]; then
+      xcrun notarytool log "$SUBMIT_ID" --keychain-profile "$NOTARY_PROFILE" >&2 || true
+    fi
+    fail "Notarisierung fehlgeschlagen (Status: ${NOTARY_STATUS:-unbekannt})"
+  fi
   xcrun stapler staple -q "$DMG"
   spctl --assess --type open --context context:primary-signature -v "$DMG"
 else
