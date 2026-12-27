@@ -57,6 +57,32 @@ enum WindowService {
         app.activate()
     }
 
+    static func minimize(_ window: AppWindow) {
+        guard let element = window.element else { return }
+        minimize(element)
+    }
+
+    /// Brings the window forward and switches it into or out of full screen, like the green
+    /// title bar button.
+    static func toggleFullScreen(_ window: AppWindow, of app: NSRunningApplication) {
+        guard let element = window.element else { return }
+        focus(window, of: app)
+        let isFullScreen = AX.attribute(element, fullScreenAttribute, as: Bool.self) ?? false
+        let value: CFBoolean = isFullScreen ? kCFBooleanFalse! : kCFBooleanTrue!
+        guard window.isMinimized else {
+            AX.set(element, fullScreenAttribute, value)
+            return
+        }
+        // A window coming back from the Dock ignores the switch until its restore animation ends.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            AX.set(element, fullScreenAttribute, value)
+        }
+    }
+
+    /// Not among the SDK's constants, but every standard window reports it.
+    private static let fullScreenAttribute = "AXFullScreen"
+
     /// Presses the window's close button, so the app can still ask about unsaved changes.
     static func close(_ window: AppWindow) {
         guard let element = window.element,

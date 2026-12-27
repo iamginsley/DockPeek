@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 /// Borderless floating panel above the Dock that never takes focus from the app in front.
@@ -33,15 +34,32 @@ final class PreviewPanel: NSPanel {
         guard let screenFrame = screen?.frame else { return }
         let edge = PreviewLayout.edge(of: icon, on: screenFrame)
         let origin = PreviewLayout.origin(for: size, icon: icon, screen: screenFrame, edge: edge)
-        setFrame(CGRect(origin: origin, size: size), display: true)
+        let frame = CGRect(origin: origin, size: size)
 
-        if !isVisible {
-            alphaValue = 0
-            orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.12
-                animator().alphaValue = 1
-            }
+        guard !isVisible else {
+            setFrame(frame, display: true)
+            return
+        }
+        // Fade in while gliding a few points away from the Dock, like a popover.
+        let offset = Self.slideOffset(toward: edge)
+        setFrame(frame.offsetBy(dx: offset.x, dy: offset.y), display: false)
+        alphaValue = 0
+        orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            animator().alphaValue = 1
+            animator().setFrame(frame, display: true)
+        }
+    }
+
+    /// Where the panel starts its entrance: a little closer to the Dock.
+    private static func slideOffset(toward edge: DockEdge) -> CGPoint {
+        let distance: CGFloat = 8
+        switch edge {
+        case .bottom: return CGPoint(x: 0, y: -distance)
+        case .left: return CGPoint(x: -distance, y: 0)
+        case .right: return CGPoint(x: distance, y: 0)
         }
     }
 

@@ -99,12 +99,15 @@ final class PreviewViewModel {
         let maxWidth = (screen?.frame.width ?? 1440) - PreviewLayout.margin * 2
         let box = preferences.thumbnailSize.box
         content = PreviewContent(
+            appName: item.app.localizedName ?? "",
             appIcon: item.app.icon,
             rows: PreviewView.rows(for: windows, in: box, maxWidth: maxWidth),
             thumbnails: Dictionary(uniqueKeysWithValues: windows.compactMap { window in
                 thumbnailService.cached(window.id).map { (window.id, $0) }
             }),
-            box: box
+            box: box,
+            // Accessibility lists windows front to back.
+            activeWindowID: item.app.isActive ? windows.first { !$0.isMinimized }?.id : nil
         )
         panel.show(view, near: item.frame)
         startTracking()
@@ -123,11 +126,18 @@ final class PreviewViewModel {
     }
 
     private var view: PreviewView {
-        PreviewView(
-            content: content,
-            onFocus: { [weak self] window in self?.focus(window) },
-            onClose: { [weak self] window in self?.close(window) },
-            onHover: { [weak self] id, isHovered in
+        PreviewView(content: content, actions: actions)
+    }
+
+    private var actions: PreviewActions {
+        PreviewActions(
+            focus: { [weak self] window in self?.focus(window) },
+            close: { [weak self] window in self?.close(window) },
+            minimize: { [weak self] window in self?.minimize(window) },
+            toggleFullScreen: { [weak self] window in self?.toggleFullScreen(window) },
+            closeAll: { [weak self] in self?.closeAll() },
+            minimizeAll: { [weak self] in self?.minimizeAll() },
+            hover: { [weak self] id, isHovered in
                 guard let self else { return }
                 // Leaving one card and entering the next can arrive in either order.
                 if isHovered {
@@ -152,7 +162,40 @@ final class PreviewViewModel {
     private func close(_ window: AppWindow) {
         WindowService.close(window)
         thumbnailService.forget(window.id)
-        // Give the app a moment to close the window (or show a save dialog), then refresh.
+        refreshSoon()
+    }
+
+    /// Minimizes the window and keeps the preview open, so the card shows it as minimized.
+    private func minimize(_ window: AppWindow) {
+        endPeek()
+        WindowService.minimize(window)
+        refreshSoon()
+    }
+
+    private func toggleFullScreen(_ window: AppWindow) {
+        guard let app = item?.app else { return }
+        hide()
+        WindowService.toggleFullScreen(window, of: app)
+    }
+
+    private func closeAll() {
+        for window in content.rows.joined() {
+            WindowService.close(window)
+            thumbnailService.forget(window.id)
+        }
+        refreshSoon()
+    }
+
+    private func minimizeAll() {
+        endPeek()
+        for window in content.rows.joined() where !window.isMinimized {
+            WindowService.minimize(window)
+        }
+        refreshSoon()
+    }
+
+    /// Gives the app a moment to act (or show a save dialog), then reads its windows again.
+    private func refreshSoon() {
         Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
             guard let self, let item = self.item, self.panel.isVisible else { return }
@@ -269,10 +312,12 @@ final class PreviewViewModel {
         let windows = DemoData.windows
         let box = preferences.thumbnailSize.box
         content = PreviewContent(
+            appName: "Notizen",
             appIcon: NSWorkspace.shared.icon(forFile: "/System/Applications/Notes.app"),
             rows: PreviewView.rows(for: windows, in: box, maxWidth: screen.frame.width - PreviewLayout.margin * 2),
             thumbnails: DemoData.thumbnails(for: windows) { PreviewView.thumbnailSize(for: $0, in: box) },
-            box: box
+            box: box,
+            activeWindowID: windows.first?.id
         )
         let icon = CGRect(x: screen.frame.midX - 32, y: screen.frame.minY + 4, width: 64, height: 64)
         panel.show(view, near: icon)
