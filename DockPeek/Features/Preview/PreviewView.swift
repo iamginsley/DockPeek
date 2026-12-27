@@ -11,6 +11,9 @@ struct PreviewContent {
     /// The app's front window while the app is active; it gets a quiet accent ring.
     var activeWindowID: CGWindowID?
     var style: PreviewStyle = .glass
+    /// Color of the hover ring and glow.
+    var accent: Color = .accentColor
+    var elements = PreviewElements()
 
     @MainActor static let empty = PreviewContent(appName: "", appIcon: nil, rows: [], thumbnails: [:], box: ThumbnailSize.medium.box)
 
@@ -79,14 +82,17 @@ struct PreviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.spacing) {
-            PreviewHeader(
-                appName: content.appName,
-                appIcon: content.appIcon,
-                windowCount: content.windowCount,
-                showsActions: isPanelHovered,
-                onMinimizeAll: actions.minimizeAll,
-                onCloseAll: actions.closeAll
-            )
+            if content.elements.showsHeader {
+                PreviewHeader(
+                    appName: content.appName,
+                    appIcon: content.appIcon,
+                    windowCount: content.windowCount,
+                    showsWindowCount: content.elements.showsWindowCount,
+                    showsActions: isPanelHovered,
+                    onMinimizeAll: actions.minimizeAll,
+                    onCloseAll: actions.closeAll
+                )
+            }
             ForEach(content.rows.indices, id: \.self) { index in
                 HStack(alignment: .top, spacing: Self.spacing) {
                     ForEach(content.rows[index]) { window in
@@ -96,6 +102,8 @@ struct PreviewView: View {
                             thumbnail: content.thumbnails[window.id],
                             appIcon: content.appIcon,
                             isActive: window.id == content.activeWindowID,
+                            accent: content.accent,
+                            elements: content.elements,
                             onFocus: { actions.focus(window) },
                             onClose: { actions.close(window) },
                             onMinimize: { actions.minimize(window) },
@@ -144,6 +152,7 @@ private struct PreviewHeader: View {
     let appName: String
     let appIcon: NSImage?
     let windowCount: Int
+    let showsWindowCount: Bool
     let showsActions: Bool
     let onMinimizeAll: () -> Void
     let onCloseAll: () -> Void
@@ -159,7 +168,7 @@ private struct PreviewHeader: View {
             Text(appName)
                 .font(.headline)
                 .lineLimit(1)
-            if windowCount > 1 {
+            if showsWindowCount, windowCount > 1 {
                 Text("\(windowCount)")
                     .font(.caption.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -224,6 +233,8 @@ private struct WindowCard: View {
     let thumbnail: NSImage?
     let appIcon: NSImage?
     let isActive: Bool
+    let accent: Color
+    let elements: PreviewElements
     let onFocus: () -> Void
     let onClose: () -> Void
     let onMinimize: () -> Void
@@ -239,7 +250,9 @@ private struct WindowCard: View {
     var body: some View {
         let size = PreviewView.thumbnailSize(for: window, in: box)
         VStack(alignment: .leading, spacing: 8) {
-            titleBar
+            if elements.showsTitles || elements.showsTrafficLights {
+                titleBar
+            }
             thumbnailView
                 .frame(width: size.width, height: size.height)
                 .frame(maxWidth: .infinity)
@@ -248,7 +261,7 @@ private struct WindowCard: View {
         .frame(width: PreviewView.cardWidth(for: window, in: box))
         .background(shape.fill(Color.primary.opacity(isHovered ? 0.1 : 0.05)))
         .overlay(shape.strokeBorder(borderStyle, lineWidth: isHovered ? 2 : 1))
-        .shadow(color: isHovered ? Color.accentColor.opacity(0.45) : .clear, radius: 10)
+        .shadow(color: isHovered ? accent.opacity(0.45) : .clear, radius: 10)
         .scaleEffect(isHovered ? 1.02 : 1)
         .contentShape(shape)
         .onHover { hovering in
@@ -270,7 +283,7 @@ private struct WindowCard: View {
     /// slide in on the left.
     private var titleBar: some View {
         HStack(spacing: 8) {
-            if isHovered {
+            if isHovered, elements.showsTrafficLights {
                 TrafficLights(
                     canMinimize: !window.isMinimized,
                     onClose: onClose,
@@ -279,13 +292,15 @@ private struct WindowCard: View {
                 )
                 .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            Text(window.title)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(isHovered ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .help(window.title)
+            if elements.showsTitles {
+                Text(window.title)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(isHovered ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(window.title)
+            }
+            Spacer(minLength: 0)
         }
         // Same height with and without the buttons, so the thumbnail does not jump.
         .frame(height: TrafficLight.diameter + 8)
@@ -294,8 +309,8 @@ private struct WindowCard: View {
 
     /// Accent ring on hover, a quieter one for the app's front window, a hairline otherwise.
     private var borderStyle: AnyShapeStyle {
-        if isHovered { return AnyShapeStyle(Color.accentColor) }
-        if isActive { return AnyShapeStyle(Color.accentColor.opacity(0.55)) }
+        if isHovered { return AnyShapeStyle(accent) }
+        if isActive { return AnyShapeStyle(accent.opacity(0.55)) }
         return AnyShapeStyle(Color.primary.opacity(0.1))
     }
 

@@ -128,6 +128,10 @@ private struct PreviewSettings: View {
                 }
                 .pickerStyle(.segmented)
 
+                LabeledContent("Akzentfarbe") {
+                    AccentPicker(selection: $viewModel.preferences.previewAccent)
+                }
+
                 LabeledContent("Verzögerung") {
                     HStack {
                         Slider(value: $viewModel.preferences.previewDelay, in: Preferences.delayRange, step: 0.05) {
@@ -148,7 +152,26 @@ private struct PreviewSettings: View {
             }
             .disabled(!preferences.isPreviewEnabled)
 
+            Section("Elemente") {
+                Toggle(isOn: $viewModel.preferences.showsHeader) {
+                    Text("Kopfzeile")
+                    Text("App-Symbol und Name, „Alle minimieren“ und „Alle schließen“.")
+                }
+                Toggle("Anzahl der Fenster", isOn: $viewModel.preferences.showsWindowCount)
+                    .disabled(!preferences.showsHeader)
+                Toggle("Fenstertitel", isOn: $viewModel.preferences.showsTitles)
+                Toggle(isOn: $viewModel.preferences.showsTrafficLights) {
+                    Text("Fensterknöpfe")
+                    Text("Schließen, minimieren und Vollbild, wenn du über ein Vorschaubild fährst.")
+                }
+            }
+            .disabled(!preferences.isPreviewEnabled)
+
             Section {
+                Toggle(isOn: $viewModel.preferences.isLivePreviewEnabled) {
+                    Text("Live-Vorschau")
+                    Text("Die Vorschaubilder bewegen sich mit, solange die Vorschau offen ist, z. B. bei einem Video.")
+                }
                 Toggle(isOn: $viewModel.preferences.isPeekEnabled) {
                     Text("Aero Peek")
                     Text("Bleibst du kurz auf einem Vorschaubild, tritt alles andere in den Hintergrund und nur dieses Fenster ist zu sehen.")
@@ -191,9 +214,55 @@ private struct ClickSettings: View {
                     Text("Mittelklick schließt")
                     Text("Ein Mittelklick auf ein Vorschaubild schließt das Fenster.")
                 }
+                Toggle(isOn: $viewModel.preferences.isScrollToSwitchEnabled) {
+                    Text("Scrollen wechselt Fenster")
+                    Text("Scrollst du auf einem Dock-Symbol, kommen die Fenster der App nacheinander nach vorn.")
+                }
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Colored dots like the accent colors in System Settings; „Wie im System“ is the multicolor one.
+private struct AccentPicker: View {
+    @Binding var selection: PreviewAccent
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(PreviewAccent.allCases) { accent in
+                Button {
+                    selection = accent
+                } label: {
+                    swatch(for: accent)
+                        .frame(width: 18, height: 18)
+                        .overlay {
+                            if selection == accent {
+                                Circle()
+                                    .fill(.white)
+                                    .frame(width: 6, height: 6)
+                            }
+                        }
+                        .padding(2)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(accent.title)
+                .accessibilityLabel(accent.title)
+                .accessibilityAddTraits(selection == accent ? .isSelected : [])
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func swatch(for accent: PreviewAccent) -> some View {
+        if accent == .system {
+            Circle().fill(AngularGradient(colors: [.red, .orange, .yellow, .green, .blue, .purple, .red], center: .center))
+        } else {
+            Circle()
+                .fill(accent.color)
+                .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
+        }
     }
 }
 

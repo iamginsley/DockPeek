@@ -56,6 +56,13 @@ final class Preferences {
     var previewDelay: Double { didSet { save(previewDelay, Key.delay) } }
     var thumbnailSize: ThumbnailSize { didSet { save(thumbnailSize.rawValue, Key.size) } }
     var previewStyle: PreviewStyle { didSet { save(previewStyle.rawValue, Key.style) } }
+    var previewAccent: PreviewAccent { didSet { save(previewAccent.rawValue, Key.accent) } }
+    var showsHeader: Bool { didSet { save(showsHeader, Key.header) } }
+    var showsWindowCount: Bool { didSet { save(showsWindowCount, Key.windowCount) } }
+    var showsTitles: Bool { didSet { save(showsTitles, Key.titles) } }
+    var showsTrafficLights: Bool { didSet { save(showsTrafficLights, Key.trafficLights) } }
+    /// Refreshes the thumbnails about once a second while the preview is open.
+    var isLivePreviewEnabled: Bool { didSet { save(isLivePreviewEnabled, Key.livePreview) } }
     /// Hovering a thumbnail shows only that window and frosts everything else.
     var isPeekEnabled: Bool { didSet { save(isPeekEnabled, Key.peek) } }
     /// Captures the front app's windows now and then, so minimized windows keep their content.
@@ -64,6 +71,8 @@ final class Preferences {
     var isClickToMinimizeEnabled: Bool { didSet { save(isClickToMinimizeEnabled, Key.clickToMinimize) } }
     /// Middle-clicking a thumbnail closes that window.
     var isMiddleClickCloseEnabled: Bool { didSet { save(isMiddleClickCloseEnabled, Key.middleClick) } }
+    /// Scrolling on a Dock icon brings the app's windows forward one after the other.
+    var isScrollToSwitchEnabled: Bool { didSet { save(isScrollToSwitchEnabled, Key.scrollToSwitch) } }
     /// Looks for new versions on GitHub and installs them without asking.
     var isAutoUpdateEnabled: Bool { didSet { save(isAutoUpdateEnabled, Key.autoUpdate) } }
 
@@ -76,6 +85,13 @@ final class Preferences {
         static let delay = "previewDelay"
         static let size = "thumbnailSize"
         static let style = "previewStyle"
+        static let accent = "previewAccent"
+        static let header = "showsHeader"
+        static let windowCount = "showsWindowCount"
+        static let titles = "showsTitles"
+        static let trafficLights = "showsTrafficLights"
+        static let livePreview = "livePreviewEnabled"
+        static let scrollToSwitch = "scrollToSwitchEnabled"
         static let peek = "peekEnabled"
         static let backgroundCapture = "backgroundCaptureEnabled"
         static let clickToMinimize = "clickToMinimizeEnabled"
@@ -89,11 +105,27 @@ final class Preferences {
         previewDelay = (defaults.object(forKey: Key.delay) as? Double ?? 0.2).clamped(to: Self.delayRange)
         thumbnailSize = defaults.string(forKey: Key.size).flatMap(ThumbnailSize.init) ?? .medium
         previewStyle = defaults.string(forKey: Key.style).flatMap(PreviewStyle.init) ?? .glass
+        previewAccent = defaults.string(forKey: Key.accent).flatMap(PreviewAccent.init) ?? .system
+        showsHeader = defaults.object(forKey: Key.header) as? Bool ?? true
+        showsWindowCount = defaults.object(forKey: Key.windowCount) as? Bool ?? true
+        showsTitles = defaults.object(forKey: Key.titles) as? Bool ?? true
+        showsTrafficLights = defaults.object(forKey: Key.trafficLights) as? Bool ?? true
+        isLivePreviewEnabled = defaults.object(forKey: Key.livePreview) as? Bool ?? true
         isPeekEnabled = defaults.object(forKey: Key.peek) as? Bool ?? true
         isBackgroundCaptureEnabled = defaults.object(forKey: Key.backgroundCapture) as? Bool ?? true
         isClickToMinimizeEnabled = defaults.object(forKey: Key.clickToMinimize) as? Bool ?? true
         isMiddleClickCloseEnabled = defaults.object(forKey: Key.middleClick) as? Bool ?? true
+        isScrollToSwitchEnabled = defaults.object(forKey: Key.scrollToSwitch) as? Bool ?? true
         isAutoUpdateEnabled = defaults.object(forKey: Key.autoUpdate) as? Bool ?? true
+    }
+
+    var previewElements: PreviewElements {
+        PreviewElements(
+            showsHeader: showsHeader,
+            showsWindowCount: showsWindowCount,
+            showsTitles: showsTitles,
+            showsTrafficLights: showsTrafficLights
+        )
     }
 
     private func save(_ value: Any, _ key: String) {

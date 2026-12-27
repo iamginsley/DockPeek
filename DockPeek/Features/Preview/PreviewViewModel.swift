@@ -11,6 +11,8 @@ final class PreviewViewModel {
     static let peekDelay: Duration = .milliseconds(400)
     /// How long the pointer may be outside icon and panel before the preview hides.
     static let hideDelay: TimeInterval = 0.25
+    /// How often the thumbnails refresh while the preview is open (Live-Vorschau).
+    static let liveInterval: Duration = .seconds(1)
 
     private(set) var isRunning = false
 
@@ -30,6 +32,7 @@ final class PreviewViewModel {
     @ObservationIgnored private var hoveredWindowID: CGWindowID?
     @ObservationIgnored private var accessTimer: Timer?
     @ObservationIgnored private var isDemo = false
+    @ObservationIgnored private var liveTask: Task<Void, Never>?
 
     init(dock: DockObserver, preferences: Preferences) {
         self.dock = dock
@@ -108,21 +111,36 @@ final class PreviewViewModel {
             box: box,
             // Accessibility lists windows front to back.
             activeWindowID: item.app.isActive ? windows.first { !$0.isMinimized }?.id : nil,
-            style: preferences.previewStyle
+            style: preferences.previewStyle,
+            accent: preferences.previewAccent.color,
+            elements: preferences.previewElements
         )
         panel.show(view, near: item.frame)
         startTracking()
         // Cached images show right away; fresh ones replace them when they arrive.
-        loadThumbnails(for: windows, of: item.app)
+        Task { [weak self] in await self?.refreshThumbnails(of: item.app) }
+        startLiveRefresh()
     }
 
-    private func loadThumbnails(for windows: [AppWindow], of app: NSRunningApplication) {
-        Task { [weak self] in
-            guard let self else { return }
-            let images = await thumbnailService.capture(windows, in: self.content.box)
-            guard self.item?.app == app, self.panel.isVisible, !images.isEmpty else { return }
-            self.content.thumbnails.merge(images) { $1 }
-            self.panel.update(self.view)
+    /// Captures the shown windows again and puts the new images in the open preview.
+    private func refreshThumbnails(of app: NSRunningApplication) async {
+        let windows = Array(content.rows.joined())
+        let images = await thumbnailService.capture(windows, in: content.box)
+        guard item?.app == app, panel.isVisible, !images.isEmpty else { return }
+        content.thumbnails.merge(images) { $1 }
+        panel.update(view)
+    }
+
+    /// Keeps the thumbnails moving while the preview is open, e.g. for a playing video.
+    private func startLiveRefresh() {
+        guard liveTask == nil, !isDemo else { return }
+        liveTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: Self.liveInterval)
+                guard let self, !Task.isCancelled else { return }
+                guard self.preferences.isLivePreviewEnabled, let app = self.item?.app, self.panel.isVisible else { continue }
+                await self.refreshThumbnails(of: app)
+            }
         }
     }
 
@@ -298,6 +316,8 @@ final class PreviewViewModel {
         middleClickMonitor = nil
         hoveredWindowID = nil
         endPeek()
+        liveTask?.cancel()
+        liveTask = nil
         item = nil
         outsideSince = nil
         panel.hide()
@@ -319,7 +339,9 @@ final class PreviewViewModel {
             thumbnails: DemoData.thumbnails(for: windows) { PreviewView.thumbnailSize(for: $0, in: box) },
             box: box,
             activeWindowID: windows.first?.id,
-            style: preferences.previewStyle
+            style: preferences.previewStyle,
+            accent: preferences.previewAccent.color,
+            elements: preferences.previewElements
         )
         let icon = CGRect(x: screen.frame.midX - 32, y: screen.frame.minY + 4, width: 64, height: 64)
         panel.show(view, near: icon)
