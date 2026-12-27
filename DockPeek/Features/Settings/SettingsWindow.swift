@@ -83,6 +83,16 @@ private struct GeneralSettings: View {
 
             Section {
                 LabeledContent("DockPeek", value: viewModel.version)
+                Toggle(isOn: $viewModel.preferences.isAutoUpdateEnabled) {
+                    Text("Automatisch aktualisieren")
+                    Text("Sucht regelmäßig nach einer neuen Version, installiert sie und startet DockPeek neu.")
+                }
+                UpdateRow(updater: viewModel.updater)
+            } header: {
+                Text("Updates")
+            } footer: {
+                Text("Fragt dazu nur bei GitHub nach der neuesten Version.")
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
@@ -107,6 +117,13 @@ private struct PreviewSettings: View {
                 Picker("Größe der Vorschaubilder", selection: $viewModel.preferences.thumbnailSize) {
                     ForEach(ThumbnailSize.allCases) { size in
                         Text(size.title).tag(size)
+                    }
+                }
+                .pickerStyle(.segmented)
+
+                Picker("Material", selection: $viewModel.preferences.previewStyle) {
+                    ForEach(PreviewStyle.allCases) { style in
+                        Text(style.title).tag(style)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -177,6 +194,46 @@ private struct ClickSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Status of the last update check, with the matching button.
+private struct UpdateRow: View {
+    let updater: Updater
+
+    var body: some View {
+        LabeledContent {
+            switch updater.state {
+            case .idle, .upToDate, .failed:
+                Button("Nach Updates suchen", action: updater.checkNow)
+            case .checking, .installing:
+                ProgressView()
+                    .controlSize(.small)
+            case .available(let version):
+                Button("Version \(version.description) installieren", action: updater.installNow)
+                    .buttonStyle(.borderedProminent)
+            }
+        } label: {
+            Text("Status")
+            Text(statusText)
+                .foregroundStyle(isFailed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+        }
+    }
+
+    private var statusText: String {
+        switch updater.state {
+        case .idle: "Noch nicht gesucht."
+        case .checking: "Sucht nach Updates …"
+        case .upToDate: "DockPeek ist aktuell."
+        case .available(let version): "Version \(version.description) ist verfügbar."
+        case .installing: "Update wird installiert …"
+        case .failed(let message): message
+        }
+    }
+
+    private var isFailed: Bool {
+        if case .failed = updater.state { return true }
+        return false
     }
 }
 

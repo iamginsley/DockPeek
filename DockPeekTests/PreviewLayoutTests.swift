@@ -62,7 +62,7 @@ struct PreviewLayoutTests {
         let windows = (1...5).map(window)
         let box = ThumbnailSize.medium.box
         let cardWidth = PreviewView.cardWidth(for: windows[0], in: box)
-        let maxWidth = PreviewView.spacing * 2 + cardWidth * 2 + PreviewView.spacing
+        let maxWidth = PreviewView.padding * 2 + cardWidth * 2 + PreviewView.spacing
         let rows = PreviewView.rows(for: windows, in: box, maxWidth: maxWidth)
         #expect(rows.map(\.count) == [2, 2, 1])
         #expect(PreviewView.rows(for: windows, in: box, maxWidth: 10_000).map(\.count) == [5])

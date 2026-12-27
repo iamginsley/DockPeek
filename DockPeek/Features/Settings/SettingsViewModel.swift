@@ -6,14 +6,16 @@ import Observation
 final class SettingsViewModel {
     var preferences: Preferences
     let preview: PreviewViewModel
+    let updater: Updater
     private(set) var hasAccessibility = PermissionService.hasAccessibility
     private(set) var hasScreenRecording = PermissionService.hasScreenRecording
     private(set) var launchAtLogin = LoginItemService.isEnabled
     private(set) var errorMessage: String?
 
-    init(preferences: Preferences, preview: PreviewViewModel) {
+    init(preferences: Preferences, preview: PreviewViewModel, updater: Updater) {
         self.preferences = preferences
         self.preview = preview
+        self.updater = updater
     }
 
     func refresh() {
@@ -55,11 +57,7 @@ final class SettingsViewModel {
 
     /// macOS only hands a new Screen Recording grant to the app after a restart.
     func relaunch() {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration) { _, _ in
-            Task { @MainActor in NSApp.terminate(nil) }
-        }
+        RelaunchService.relaunch()
     }
 
     func quit() {

@@ -4,14 +4,17 @@ import SwiftUI
 struct DockPeekApp: App {
     @State private var settings: SettingsViewModel
     private let minimizer: ClickToMinimize
+    private let updater: Updater
 
     init() {
         let preferences = Preferences()
         let dock = DockObserver()
         let preview = PreviewViewModel(dock: dock, preferences: preferences)
         let minimizer = ClickToMinimize(dock: dock, preferences: preferences)
+        let updater = Updater(preferences: preferences)
         self.minimizer = minimizer
-        _settings = State(initialValue: SettingsViewModel(preferences: preferences, preview: preview))
+        self.updater = updater
+        _settings = State(initialValue: SettingsViewModel(preferences: preferences, preview: preview, updater: updater))
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-DockPeekDemo") {
             DispatchQueue.main.async { preview.showDemo() }
@@ -27,6 +30,7 @@ struct DockPeekApp: App {
         #endif
         preview.start()
         minimizer.start()
+        updater.start()
     }
 
     var body: some Scene {

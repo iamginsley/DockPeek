@@ -20,7 +20,7 @@ Known limits of v0.1: windows on other Spaces are not listed (Accessibility only
 
 ## Design
 
-Clean like Apple's own utilities. The preview uses Liquid Glass (`glassEffect`) since it floats; cards highlight on hover, the close button turns red on hover like in Windows. Colors are system colors; accent is system blue.
+Clean like Apple's own utilities. The preview is one Liquid Glass panel (`glassEffect`) with the app's icon, name and window count on top; „Alle minimieren“ and „Alle schließen“ appear there on hover. Each window is a card with its title in a pill and the window's traffic lights (close, minimize, full screen) in a second pill: muted until the card is hovered, symbols when the pointer is on them, like a real title bar. The hovered card lifts slightly and gets an accent ring with a soft glow; the front window of the active app keeps a quieter ring. The panel fades in while gliding a few points away from the Dock. Its material is a setting (Vorschau → Material): Liquid Glass (default), Milchglas (`regularMaterial`, more contrast) or Klar (clear Liquid Glass). Colors are system colors; accent is system blue.
 
 ## Project structure
 
@@ -55,6 +55,8 @@ open DockPeek.xcodeproj
 ```
 
 Tests: `xcodebuild -project DockPeek.xcodeproj -scheme DockPeek test`
+
+Updates: DockPeek checks `api.github.com/repos/iamginsley/DockPeek/releases/latest` a minute after launch and every 6 hours (Release builds only). If the release is newer and has a `DockPeek.dmg` asset, it downloads the DMG, checks that the app inside has DockPeek's bundle identifier, a higher version and a valid Developer ID signature of team 2567P974L9, replaces the installed app and restarts. „Automatisch aktualisieren“ (Allgemein → Updates) turns this off; „Nach Updates suchen“ checks by hand. Repository, asset name and team come from Info.plist (`DockPeekUpdateRepository`, `DockPeekUpdateAsset`, `DockPeekTeamID`). An update can only replace an app the user may write (e.g. in /Applications), not one run from the DMG.
 
 Release DMG: `scripts/make-dmg.sh` archives a Release build, exports it signed with Developer ID, packs `build/DockPeek.dmg` (with an Applications link), signs, notarizes and staples it. It needs a „Developer ID Application“ certificate of team 2567P974L9 and once `xcrun notarytool store-credentials DockPeek --apple-id <Apple-ID> --team-id 2567P974L9`. `--skip-notarize` builds without notarization (for a local test only). Attach the DMG to a GitHub release named `DockPeek.dmg`, and the download page picks it up.
 
