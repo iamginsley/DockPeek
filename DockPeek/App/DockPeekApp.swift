@@ -5,6 +5,7 @@ struct DockPeekApp: App {
     @State private var settings: SettingsViewModel
     private let minimizer: ClickToMinimize
     private let updater: Updater
+    private let switcher: SwitcherViewModel
 
     init() {
         let preferences = Preferences()
@@ -12,7 +13,9 @@ struct DockPeekApp: App {
         let preview = PreviewViewModel(dock: dock, preferences: preferences)
         let minimizer = ClickToMinimize(dock: dock, preferences: preferences)
         let updater = Updater(preferences: preferences)
+        let switcher = SwitcherViewModel(preferences: preferences)
         self.minimizer = minimizer
+        self.switcher = switcher
         self.updater = updater
         _settings = State(initialValue: SettingsViewModel(preferences: preferences, preview: preview, updater: updater))
         #if DEBUG
@@ -30,6 +33,7 @@ struct DockPeekApp: App {
         #endif
         preview.start()
         minimizer.start()
+        switcher.start()
         updater.start()
     }
 

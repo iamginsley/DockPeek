@@ -14,6 +14,7 @@ struct MenuBarView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     SwitchRow(title: "Fenster-Vorschau", isOn: $viewModel.preferences.isPreviewEnabled)
                     SwitchRow(title: "Klick minimiert", isOn: $viewModel.preferences.isClickToMinimizeEnabled)
+                    SwitchRow(title: "Fensterwechsler ⌥⇥", isOn: $viewModel.preferences.isSwitcherEnabled)
                 }
                 .onChange(of: viewModel.preferences.isPreviewEnabled) { viewModel.preferencesChanged() }
             } else {

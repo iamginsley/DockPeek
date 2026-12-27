@@ -62,6 +62,8 @@ final class Preferences {
     var isBackgroundCaptureEnabled: Bool { didSet { save(isBackgroundCaptureEnabled, Key.backgroundCapture) } }
     /// Clicking the Dock icon of the app in front minimizes its front window.
     var isClickToMinimizeEnabled: Bool { didSet { save(isClickToMinimizeEnabled, Key.clickToMinimize) } }
+    /// ⌥Tab switches between all windows (not just apps), like Alt+Tab in Windows.
+    var isSwitcherEnabled: Bool { didSet { save(isSwitcherEnabled, Key.switcher) } }
     /// Middle-clicking a thumbnail closes that window.
     var isMiddleClickCloseEnabled: Bool { didSet { save(isMiddleClickCloseEnabled, Key.middleClick) } }
     /// Looks for new versions on GitHub and installs them without asking.
@@ -80,6 +82,7 @@ final class Preferences {
         static let backgroundCapture = "backgroundCaptureEnabled"
         static let clickToMinimize = "clickToMinimizeEnabled"
         static let middleClick = "middleClickCloseEnabled"
+        static let switcher = "switcherEnabled"
         static let autoUpdate = "autoUpdateEnabled"
     }
 
@@ -93,6 +96,7 @@ final class Preferences {
         isBackgroundCaptureEnabled = defaults.object(forKey: Key.backgroundCapture) as? Bool ?? true
         isClickToMinimizeEnabled = defaults.object(forKey: Key.clickToMinimize) as? Bool ?? true
         isMiddleClickCloseEnabled = defaults.object(forKey: Key.middleClick) as? Bool ?? true
+        isSwitcherEnabled = defaults.object(forKey: Key.switcher) as? Bool ?? true
         isAutoUpdateEnabled = defaults.object(forKey: Key.autoUpdate) as? Bool ?? true
     }
 

@@ -31,6 +31,38 @@ enum WindowService {
         }
     }
 
+    /// Standard windows of every regular app in the current Space, most recently used first:
+    /// open windows in their on-screen stacking order, then hidden and minimized ones.
+    static func allWindows() -> [(window: AppWindow, app: NSRunningApplication)] {
+        let ownPID = ProcessInfo.processInfo.processIdentifier
+        let apps = NSWorkspace.shared.runningApplications.filter {
+            $0.activationPolicy == .regular && $0.processIdentifier != ownPID
+        }
+        let stackOrder = onScreenStackOrder()
+        let items = apps.flatMap { app in windows(of: app).map { (window: $0, app: app) } }
+        // Windows that are not on screen keep a stable order behind the visible ones.
+        return items.enumerated()
+            .sorted { lhs, rhs in
+                let left = stackOrder[lhs.element.window.id].map { ($0, 0) } ?? (Int.max, lhs.offset)
+                let right = stackOrder[rhs.element.window.id].map { ($0, 0) } ?? (Int.max, rhs.offset)
+                return left < right
+            }
+            .map(\.element)
+    }
+
+    /// Front-to-back position of every window on screen. Needs no Screen Recording access:
+    /// only window IDs are read, not titles.
+    private static func onScreenStackOrder() -> [CGWindowID: Int] {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        guard let list = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else { return [:] }
+        var order: [CGWindowID: Int] = [:]
+        for (index, info) in list.enumerated() {
+            guard let id = (info[kCGWindowNumber as String] as? NSNumber)?.uint32Value else { continue }
+            order[id] = index
+        }
+        return order
+    }
+
     /// The app's focused (or main) window, if it is a standard window that is open right now.
     static func openFrontWindow(of app: NSRunningApplication) -> AXUIElement? {
         let element = AXUIElementCreateApplication(app.processIdentifier)
@@ -49,6 +81,9 @@ enum WindowService {
     /// Brings the window to the front, restoring it from the Dock if it was minimized.
     static func focus(_ window: AppWindow, of app: NSRunningApplication) {
         guard let element = window.element else { return }
+        if app.isHidden {
+            app.unhide()
+        }
         if window.isMinimized {
             AX.set(element, kAXMinimizedAttribute, kCFBooleanFalse)
         }

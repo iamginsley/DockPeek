@@ -57,6 +57,28 @@ final class PreviewPanel: NSPanel {
         }
     }
 
+    /// Replaces the content and centers the panel on `screen`, for the window switcher.
+    func show(_ view: some View, centeredOn screen: NSScreen) {
+        hostingView.rootView = AnyView(view)
+        hostingView.layoutSubtreeIfNeeded()
+        let size = hostingView.fittingSize
+        let visible = screen.visibleFrame
+        let frame = CGRect(
+            x: (visible.midX - size.width / 2).rounded(),
+            y: (visible.midY - size.height / 2).rounded(),
+            width: size.width,
+            height: size.height
+        )
+        setFrame(frame, display: true)
+        guard !isVisible else { return }
+        alphaValue = 0
+        orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.12
+            animator().alphaValue = 1
+        }
+    }
+
     /// Where the panel starts its entrance: a little closer to the Dock.
     private static func slideOffset(toward edge: DockEdge) -> CGPoint {
         let distance: CGFloat = 8

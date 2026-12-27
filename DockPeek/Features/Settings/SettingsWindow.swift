@@ -3,7 +3,7 @@ import SwiftUI
 /// The settings window (⌘,): every feature has its own switch.
 struct SettingsWindow: View {
     enum Page: String {
-        case general, preview, clicks
+        case general, preview, clicks, keyboard
     }
 
     @Bindable var viewModel: SettingsViewModel
@@ -20,6 +20,9 @@ struct SettingsWindow: View {
             Tab("Klicks", systemImage: "cursorarrow.click", value: Page.clicks) {
                 ClickSettings(viewModel: viewModel)
             }
+            Tab("Tastatur", systemImage: "keyboard", value: Page.keyboard) {
+                KeyboardSettings(viewModel: viewModel)
+            }
         }
         .frame(width: 500, height: 450)
         .onAppear { viewModel.refresh() }
@@ -31,7 +34,7 @@ struct SettingsWindow: View {
 }
 
 extension SettingsWindow {
-    /// `-DockPeekSettings <general|preview|clicks>` opens the settings on that page (Debug only).
+    /// `-DockPeekSettings <general|preview|clicks|keyboard>` opens the settings on that page (Debug only).
     static var initialPage: Page {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -191,6 +194,28 @@ private struct ClickSettings: View {
                     Text("Mittelklick schließt")
                     Text("Ein Mittelklick auf ein Vorschaubild schließt das Fenster.")
                 }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct KeyboardSettings: View {
+    @Bindable var viewModel: SettingsViewModel
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(isOn: $viewModel.preferences.isSwitcherEnabled) {
+                    Text("Fensterwechsler mit ⌥⇥")
+                    Text("Halte ⌥ und drücke ⇥, um zwischen allen Fenstern zu wechseln, nicht nur zwischen Apps. Loslassen von ⌥ holt das gewählte Fenster nach vorn.")
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("⇧⇥ oder ← geht zurück, ↑ ↓ wechseln die Reihe, esc bricht ab. Ein kurzes ⌥⇥ springt direkt zum vorigen Fenster.")
+                    Text("Zeigt die Fenster des aktuellen Schreibtischs, auch minimierte.")
+                }
+                .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

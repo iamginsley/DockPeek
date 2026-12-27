@@ -117,7 +117,7 @@ struct PreviewView: View {
 // MARK: - Material
 
 /// The panel's background in the style chosen in the settings.
-private struct PanelMaterial: ViewModifier {
+struct PanelMaterial: ViewModifier {
     let style: PreviewStyle
     let cornerRadius: CGFloat
 
