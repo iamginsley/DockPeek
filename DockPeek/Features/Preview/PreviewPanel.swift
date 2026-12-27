@@ -37,7 +37,11 @@ final class PreviewPanel: NSPanel {
         let frame = CGRect(origin: origin, size: size)
 
         guard !isVisible else {
-            setFrame(frame, display: true)
+            // Through the animator, so a still running entrance glide is replaced, not finished.
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0
+                animator().setFrame(frame, display: true)
+            }
             return
         }
         // Fade in while gliding a few points away from the Dock, like a popover.
