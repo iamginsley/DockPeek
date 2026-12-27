@@ -30,9 +30,9 @@ struct PreviewActions {
 }
 
 /// Window thumbnails above a Dock icon, like the taskbar previews in Windows: a glass panel
-/// with the app's name on top and one card per window. Each card has the window's traffic
-/// lights, so a window can be closed, minimized or made full screen without leaving the app
-/// in front.
+/// with the app's name on top and one card per window. Each card has a small title bar: the
+/// window title, and on hover the traffic lights, so a window can be closed, minimized or made
+/// full screen without leaving the app in front.
 struct PreviewView: View {
     let content: PreviewContent
     let actions: PreviewActions
@@ -51,7 +51,7 @@ struct PreviewView: View {
     }
 
     static func cardWidth(for window: AppWindow, in box: CGSize) -> CGFloat {
-        // Small thumbnails still leave room for the traffic lights.
+        // Small thumbnails still leave room for the traffic lights and a readable title.
         max(thumbnailSize(for: window, in: box).width, min(minimumCardWidth, box.width)) + cardPadding * 2
     }
 
@@ -239,16 +239,7 @@ private struct WindowCard: View {
     var body: some View {
         let size = PreviewView.thumbnailSize(for: window, in: box)
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Spacer(minLength: 0)
-                TrafficLights(
-                    isCardHovered: isHovered,
-                    canMinimize: !window.isMinimized,
-                    onClose: onClose,
-                    onMinimize: onMinimize,
-                    onFullScreen: onFullScreen
-                )
-            }
+            titleBar
             thumbnailView
                 .frame(width: size.width, height: size.height)
                 .frame(maxWidth: .infinity)
@@ -273,6 +264,32 @@ private struct WindowCard: View {
         .accessibilityAction(named: "Fenster schließen", onClose)
         .accessibilityAction(named: "Fenster minimieren", onMinimize)
         .accessibilityAction(named: "Vollbild", onFullScreen)
+    }
+
+    /// Like a window's title bar: the title across the card, and on hover the traffic lights
+    /// slide in on the left.
+    private var titleBar: some View {
+        HStack(spacing: 8) {
+            if isHovered {
+                TrafficLights(
+                    canMinimize: !window.isMinimized,
+                    onClose: onClose,
+                    onMinimize: onMinimize,
+                    onFullScreen: onFullScreen
+                )
+                .transition(.move(edge: .leading).combined(with: .opacity))
+            }
+            Text(window.title)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(isHovered ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .help(window.title)
+        }
+        // Same height with and without the buttons, so the thumbnail does not jump.
+        .frame(height: TrafficLight.diameter + 8)
+        .padding(.horizontal, 2)
     }
 
     /// Accent ring on hover, a quieter one for the app's front window, a hairline otherwise.
@@ -323,10 +340,9 @@ private struct WindowCard: View {
 
 // MARK: - Traffic lights
 
-/// Close, minimize and full screen, in the colors of the macOS window buttons. Muted until the
-/// card is hovered; the symbols appear when the pointer is over the buttons, as in a real title bar.
+/// Close, minimize and full screen, in the colors of the macOS window buttons; the symbols
+/// appear when the pointer is over the buttons, as in a real title bar.
 private struct TrafficLights: View {
-    let isCardHovered: Bool
     let canMinimize: Bool
     let onClose: () -> Void
     let onMinimize: () -> Void
@@ -337,18 +353,14 @@ private struct TrafficLights: View {
     var body: some View {
         HStack(spacing: 6) {
             TrafficLight(color: .red, symbol: "xmark", label: "Fenster schließen",
-                         isLit: isCardHovered, showsSymbol: isHovered, action: onClose)
+                         showsSymbol: isHovered, action: onClose)
             TrafficLight(color: .yellow, symbol: "minus", label: "Fenster minimieren",
-                         isLit: isCardHovered, showsSymbol: isHovered, action: onMinimize)
+                         showsSymbol: isHovered, action: onMinimize)
                 .disabled(!canMinimize)
                 .opacity(canMinimize ? 1 : 0.35)
             TrafficLight(color: .green, symbol: "arrow.up.left.and.arrow.down.right", label: "Vollbild",
-                         isLit: isCardHovered, showsSymbol: isHovered, action: onFullScreen)
+                         showsSymbol: isHovered, action: onFullScreen)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(Capsule().fill(Color.primary.opacity(0.08)))
-        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
         .onHover { isHovered = $0 }
     }
 }
@@ -357,7 +369,6 @@ private struct TrafficLight: View {
     let color: Color
     let symbol: String
     let label: LocalizedStringKey
-    let isLit: Bool
     let showsSymbol: Bool
     let action: () -> Void
 
@@ -366,7 +377,7 @@ private struct TrafficLight: View {
     var body: some View {
         Button(action: action) {
             Circle()
-                .fill(color.opacity(isLit ? 1 : 0.4))
+                .fill(color)
                 .overlay(Circle().strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
                 .overlay {
                     Image(systemName: symbol)

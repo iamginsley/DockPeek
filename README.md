@@ -20,7 +20,7 @@ Known limits of v0.1: windows on other Spaces are not listed (Accessibility only
 
 ## Design
 
-Clean like Apple's own utilities. The preview is one Liquid Glass panel (`glassEffect`) with the app's icon, name and window count on top; „Alle minimieren“ and „Alle schließen“ appear there on hover. Each window is a card with the window's traffic lights (close, minimize, full screen) in a pill: muted until the card is hovered, symbols when the pointer is on them, like a real title bar. The hovered card lifts slightly and gets an accent ring with a soft glow; the front window of the active app keeps a quieter ring. The panel fades in while gliding a few points away from the Dock. Its material is a setting (Vorschau → Material): Liquid Glass (default), Milchglas (`regularMaterial`, more contrast) or Klar (clear Liquid Glass). Colors are system colors; accent is system blue.
+Clean like Apple's own utilities. The preview is one Liquid Glass panel (`glassEffect`) with the app's icon, name and window count on top; „Alle minimieren“ and „Alle schließen“ appear there on hover. Each window is a card with a small title bar: the window title across the card, and on hover the traffic lights (close, minimize, full screen) slide in on the left, with symbols when the pointer is on them, like a real title bar. The hovered card lifts slightly and gets an accent ring with a soft glow; the front window of the active app keeps a quieter ring. The panel fades in while gliding a few points away from the Dock. Its material is a setting (Vorschau → Material): Liquid Glass (default), Milchglas (`regularMaterial`, more contrast) or Klar (clear Liquid Glass). Colors are system colors; accent is system blue.
 
 ## Project structure
 
