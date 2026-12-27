@@ -30,9 +30,9 @@ struct PreviewActions {
 }
 
 /// Window thumbnails above a Dock icon, like the taskbar previews in Windows: a glass panel
-/// with the app's name on top and one card per window. Each card has its title in a pill
-/// and the window's traffic lights, so a window can be closed, minimized or made full screen
-/// without leaving the app in front.
+/// with the app's name on top and one card per window. Each card has the window's traffic
+/// lights, so a window can be closed, minimized or made full screen without leaving the app
+/// in front.
 struct PreviewView: View {
     let content: PreviewContent
     let actions: PreviewActions
@@ -51,7 +51,7 @@ struct PreviewView: View {
     }
 
     static func cardWidth(for window: AppWindow, in box: CGSize) -> CGFloat {
-        // Small thumbnails still leave room for the title pill and the traffic lights.
+        // Small thumbnails still leave room for the traffic lights.
         max(thumbnailSize(for: window, in: box).width, min(minimumCardWidth, box.width)) + cardPadding * 2
     }
 
@@ -240,7 +240,6 @@ private struct WindowCard: View {
         let size = PreviewView.thumbnailSize(for: window, in: box)
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                TitlePill(title: window.title)
                 Spacer(minLength: 0)
                 TrafficLights(
                     isCardHovered: isHovered,
@@ -319,23 +318,6 @@ private struct WindowCard: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(.regularMaterial, in: Capsule())
-    }
-}
-
-/// The window title in a capsule, cut in the middle so the app name at the end stays readable.
-private struct TitlePill: View {
-    let title: String
-
-    var body: some View {
-        Text(title)
-            .font(.caption.weight(.medium))
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(Color.primary.opacity(0.08)))
-            .overlay(Capsule().strokeBorder(Color.primary.opacity(0.08)))
-            .help(title)
     }
 }
 
