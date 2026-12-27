@@ -54,7 +54,7 @@ xcodegen generate
 open DockPeek.xcodeproj
 ```
 
-Tests: `xcodebuild -project DockPeek.xcodeproj -scheme DockPeek test` (also run by `.github/workflows/build.yml` on every push)
+Tests: `xcodebuild -project DockPeek.xcodeproj -scheme DockPeek test`
 
 Updates: DockPeek checks `api.github.com/repos/iamginsley/DockPeek/releases/latest` a minute after launch and every 6 hours (Release builds only). If the release is newer and has a `DockPeek.dmg` asset, it downloads the DMG, checks that the app inside has DockPeek's bundle identifier, a higher version and a valid Developer ID signature of team 2567P974L9, replaces the installed app and restarts. „Automatisch aktualisieren“ (Allgemein → Updates) turns this off; „Nach Updates suchen“ checks by hand. Repository, asset name and team come from Info.plist (`DockPeekUpdateRepository`, `DockPeekUpdateAsset`, `DockPeekTeamID`). An update can only replace an app the user may write (e.g. in /Applications), not one run from the DMG.
 
