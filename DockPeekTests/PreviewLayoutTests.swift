@@ -43,6 +43,28 @@ struct PreviewLayoutTests {
             == CGPoint(x: 1376 - PreviewLayout.gap - 300, y: 380))
     }
 
+    @Test func keepsClearOfMagnifiedIcons() {
+        // Pointer arrived while the icon was still small: the panel sits above the full size.
+        let icon = CGRect(x: 700, y: 4, width: 60, height: 60)
+        let size = CGSize(width: 400, height: 200)
+        #expect(PreviewLayout.origin(for: size, icon: icon, screen: screen, edge: .bottom, magnifiedIconSize: 128).y
+            == 4 + 128 + PreviewLayout.gap)
+        // Already fully magnified: same place.
+        let grown = CGRect(x: 666, y: 4, width: 128, height: 128)
+        #expect(PreviewLayout.origin(for: size, icon: grown, screen: screen, edge: .bottom, magnifiedIconSize: 128).y
+            == 4 + 128 + PreviewLayout.gap)
+        // A magnified size below the icon size changes nothing.
+        #expect(PreviewLayout.origin(for: size, icon: icon, screen: screen, edge: .bottom, magnifiedIconSize: 30).y
+            == 64 + PreviewLayout.gap)
+
+        let left = CGRect(x: 4, y: 400, width: 60, height: 60)
+        #expect(PreviewLayout.origin(for: size, icon: left, screen: screen, edge: .left, magnifiedIconSize: 128).x
+            == 4 + 128 + PreviewLayout.gap)
+        let right = CGRect(x: 1376, y: 400, width: 60, height: 60)
+        #expect(PreviewLayout.origin(for: size, icon: right, screen: screen, edge: .right, magnifiedIconSize: 128).x
+            == 1436 - 128 - PreviewLayout.gap - 400)
+    }
+
     @Test func fitsThumbnailsWithoutUpscaling() {
         let box = CGSize(width: 220, height: 140)
         #expect(PreviewLayout.thumbnailSize(for: CGSize(width: 1440, height: 900), in: box) == CGSize(width: 220, height: 138))

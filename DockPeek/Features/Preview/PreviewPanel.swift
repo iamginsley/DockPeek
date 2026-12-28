@@ -33,7 +33,9 @@ final class PreviewPanel: NSPanel {
         let screen = NSScreen.screens.first { $0.frame.intersects(icon) } ?? NSScreen.main
         guard let screenFrame = screen?.frame else { return }
         let edge = PreviewLayout.edge(of: icon, on: screenFrame)
-        let origin = PreviewLayout.origin(for: size, icon: icon, screen: screenFrame, edge: edge)
+        let origin = PreviewLayout.origin(
+            for: size, icon: icon, screen: screenFrame, edge: edge, magnifiedIconSize: DockSettings.magnifiedIconSize
+        )
         let frame = CGRect(origin: origin, size: size)
 
         guard !isVisible else {

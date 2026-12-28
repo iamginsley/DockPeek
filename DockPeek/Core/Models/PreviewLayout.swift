@@ -23,21 +23,28 @@ enum PreviewLayout {
     }
 
     /// Origin of a panel of `size` next to `icon`, centered on it and kept on `screen`.
-    static func origin(for size: CGSize, icon: CGRect, screen: CGRect, edge: DockEdge) -> CGPoint {
+    ///
+    /// With Dock magnification on, `magnifiedIconSize` is how large the icon grows. Icons grow
+    /// away from the screen edge, and the pointer may arrive mid-animation, so the panel keeps
+    /// clear of the fully magnified icon instead of the size it has right now.
+    static func origin(
+        for size: CGSize, icon: CGRect, screen: CGRect, edge: DockEdge, magnifiedIconSize: CGFloat? = nil
+    ) -> CGPoint {
+        let grown = magnifiedIconSize ?? 0
         switch edge {
         case .bottom:
-            CGPoint(
+            return CGPoint(
                 x: clamp(icon.midX - size.width / 2, screen.minX + margin, screen.maxX - margin - size.width),
-                y: icon.maxY + gap
+                y: max(icon.maxY, icon.minY + grown) + gap
             )
         case .left:
-            CGPoint(
-                x: icon.maxX + gap,
+            return CGPoint(
+                x: max(icon.maxX, icon.minX + grown) + gap,
                 y: clamp(icon.midY - size.height / 2, screen.minY + margin, screen.maxY - margin - size.height)
             )
         case .right:
-            CGPoint(
-                x: icon.minX - gap - size.width,
+            return CGPoint(
+                x: min(icon.minX, icon.maxX - grown) - gap - size.width,
                 y: clamp(icon.midY - size.height / 2, screen.minY + margin, screen.maxY - margin - size.height)
             )
         }
