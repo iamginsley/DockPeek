@@ -9,7 +9,7 @@ enum DockSettings {
     /// when magnification is off.
     static var magnifiedIconSize: CGFloat? {
         // The Dock writes its settings itself; pick up changes made since the last read.
-        let domain = domain as CFString
+        let domain = Self.domain as CFString
         CFPreferencesAppSynchronize(domain)
         let isMagnified = CFPreferencesCopyAppValue("magnification" as CFString, domain) as? Bool
         guard isMagnified == true else { return nil }
